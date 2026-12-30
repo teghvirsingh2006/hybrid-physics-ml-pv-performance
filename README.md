@@ -38,7 +38,7 @@ P\_{\\text{physics}}
 
 \\]
 
-The model is implemented using pvlib and a CEC single-diode modelling approach.
+The model is implemented using pvlib and a CEC single-diode modelling approach. The tracked validation script retrieves the CEC module database using `retrieve_sam("CECMod")`, selects `Canadian_Solar_Inc__CS6P_260P`, calculates parameters with `calcparams_cec`, and solves the single-diode equation with `singlediode`.
 
 ### 2.2 Pure machine-learning model
 
@@ -178,7 +178,7 @@ The cleaned PVDAQ System 2107 dataset contains:
 
 #### Chronological holdout evaluation
 
-The field-data evaluation uses a chronological split:
+The field-data evaluation uses a chronological split. The validation script filters for measured DC power, POA irradiance, and ambient temperature, sorts by timestamp, and then selects calendar year 2024 for training and 2025 for testing:
 
 | Split | Period | Samples |
 
@@ -234,7 +234,7 @@ Consequently, the OOD results should be interpreted within the specific operatin
 
 ### 3.3 Data availability
 
-The full cleaned dataset `PVDAQ\_2107\_clean.csv` is intentionally excluded from Git using `.gitignore`.
+The full cleaned dataset `PVDAQ_2107_clean.csv` is intentionally excluded from Git using `.gitignore`.
 
 The repository tracks:
 
@@ -256,7 +256,7 @@ data/
 
 ```
 
-The sample dataset is not sufficient to reproduce the complete 2024–2025 PVDAQ evaluation.
+The sample dataset is not sufficient to reproduce the complete 2024–2025 PVDAQ evaluation. The validation script specifically expects `data/processed/PVDAQ_2107_clean.csv`; the tracked `PVDAQ_residuals_clean.csv` is not a substitute. The validation script specifically expects `data/processed/PVDAQ_2107_clean.csv`; the tracked `PVDAQ_residuals_clean.csv` is not a substitute.
 
 To rerun the complete PVDAQ validation, the corresponding full NREL PVDAQ System 2107 dataset must be obtained and processed into:
 
@@ -272,7 +272,7 @@ Researchers reproducing the field evaluation should consult NREL PVDAQ for the s
 
 ## 4. Experimental Design
 
-The project evaluates performance under five controlled simulation experiments.
+The project evaluates performance under five controlled simulation experiments. `src/experiments/final_comparison.py` consolidates the five experiment-specific metric CSVs into `final_model_comparison.csv`.
 
 ### 4.1 IID experiment
 
@@ -406,7 +406,7 @@ Mean RMSE and sample standard deviation:
 
 | Hybrid residual | **0.556** | **0.125** |
 
-The hybrid model achieves the lowest mean RMSE and the lowest variability across the five evaluated seeds.
+The hybrid model achieves the lowest mean RMSE and the lowest variability across the five evaluated seeds. Recomputed from the five saved rows per model, mean ± sample standard deviation is: physics 12.1669 ± 0.3866 W; pure ML 2.2129 ± 0.3797 W; hybrid 0.5559 ± 0.1249 W.
 
 This experiment is a repeated random holdout analysis, not five-fold cross-validation.
 
@@ -432,15 +432,15 @@ The ablation results indicate:
 
 - In IID and temperature OOD experiments, the full three-feature combination achieves the lowest RMSE.
 
-- In irradiance OOD, irradiance alone performs marginally better, consistent with the experiment isolating unshaded irradiance variation.
+- In irradiance OOD, irradiance-only has the lowest RMSE (6.1773 W), narrowly ahead of the full-feature model (6.1968 W). The difference is 0.0196 W (about 0.32%), a very small advantage in this specific split.
 
-- In shading OOD, shading alone performs marginally better.
+- In shading OOD, shading-only has the lowest RMSE (13.3783 W), narrowly ahead of the full-feature model (13.4502 W).
 
-- In combined OOD, shading alone also performs marginally better.
+- In combined OOD, shading-only has the lowest RMSE (12.8128 W), followed by temperature + shading (12.9082 W) and irradiance + shading (12.9219 W).
 
 These findings describe performance under the specific experimental splits. They should not be interpreted as universal feature-importance rankings or causal effects.
 
-The full-feature IID ablation uses the same 396/100 split as the main IID experiment.
+The full-feature IID ablation uses the same 396/100 split as the main IID experiment. The saved ablation CSV confirms the lowest-RMSE feature subsets: IID and temperature OOD — all three features; irradiance OOD — irradiance only (6.1773 W); shading OOD — shading only (13.3783 W); combined OOD — shading only (12.8128 W).
 
 ---
 
@@ -466,7 +466,7 @@ The hybrid residual model reduces RMSE by:
 
 - **0.51% relative to pure ML**
 
-The physics baseline exhibits negative mean bias. Both ML-based approaches reduce the magnitude of this bias.
+The physics baseline exhibits negative mean bias. Both ML-based approaches reduce the magnitude of this bias; the hybrid's bias magnitude is slightly larger than pure ML's. The saved metric file also reports NRMSE of 17.1947%, 16.3403%, and 16.2567% for physics-only, pure ML, and hybrid, respectively; mean biases are −26.7794 kW, −7.8830 kW, and −8.5047 kW.
 
 The improvement on field data is substantially smaller than the gains observed in controlled simulations.
 
@@ -510,13 +510,13 @@ Selected findings from the corrected 2025 holdout:
 
 | Time 10:00–12:00 | 10.45% |
 
-The hybrid model is worse than the physics baseline in some regimes, including:
+The hybrid model is worse than the physics baseline in several regimes, including:
 
-- Irradiance below 100 W/m²
-
-- Wind speed above 8 m/s
-
-- Late-afternoon and evening periods
+- Irradiance 0–100 W/m²: 3,499 observations; RMSE worsens by 4.26%.
+- Wind speed above 8 m/s: 69 observations; RMSE worsens by 1.65%.
+- Time 14:00–16:00: 2,781 observations; RMSE worsens by 2.75%.
+- Time 16:00–18:00: 1,885 observations; RMSE worsens by 14.37%.
+- Time 18:00–24:00: 641 observations; RMSE worsens by 9.02%.
 
 For example, the 16:00–18:00 regime shows a 14.37% increase in RMSE relative to physics-only.
 
@@ -683,6 +683,8 @@ hybrid-physics-ml-pv-performance/
 ---
 
 ## 10. Reproducibility
+
+**Verification note:** I checked the committed scripts and result CSVs for consistency, but did not execute the full pipeline in a clean local environment. The PVDAQ validation cannot be rerun from a fresh clone until `data/processed/PVDAQ_2107_clean.csv` is supplied. The version pins below are the project's declared environment, not independently verified runtime versions.
 
 ### 10.1 Environment
 
